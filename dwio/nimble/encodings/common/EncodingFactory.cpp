@@ -245,9 +245,18 @@ std::unique_ptr<Encoding> EncodingFactory::create(
       RETURN_ENCODING_BY_NUMERIC_TYPE(DeltaEncoding, dataType);
     }
     case EncodingType::ALP: {
-      // TODO: Wire up ALPEncoding deserialization once the actual ALP algorithm
-      // is implemented. ALP only supports float and double.
-      NIMBLE_UNSUPPORTED("ALP encoding is not yet implemented.");
+      switch (dataType) {
+        case DataType::Float:
+          return std::make_unique<ALPEncoding<float>>(
+              memoryPool, data, stringBufferFactory, options);
+        case DataType::Double:
+          return std::make_unique<ALPEncoding<double>>(
+              memoryPool, data, stringBufferFactory, options);
+        default:
+          NIMBLE_UNREACHABLE(
+              "ALP encoding only supports float/double, not {}.",
+              toString(dataType));
+      }
     }
     default: {
       NIMBLE_UNREACHABLE(
@@ -383,9 +392,13 @@ std::string_view EncodingFactory::encode(
       }
     }
     case EncodingType::ALP: {
-      // TODO: Wire up ALPEncoding::encode once the actual ALP algorithm is
-      // implemented. ALP only supports float and double.
-      NIMBLE_UNSUPPORTED("ALP encoding is not yet implemented.");
+      if constexpr (isFloatingPointType<T>()) {
+        return ALPEncoding<T>::encode(selection, castedValues, buffer, options);
+      } else {
+        NIMBLE_INCOMPATIBLE_ENCODING(
+            "ALP encoding only supports float/double, not {}.",
+            toString(TypeTraits<T>::dataType));
+      }
     }
     default: {
       NIMBLE_UNSUPPORTED(

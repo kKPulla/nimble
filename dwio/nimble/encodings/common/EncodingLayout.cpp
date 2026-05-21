@@ -171,9 +171,18 @@ EncodingLayout EncodingLayoutCapture::capture(std::string_view encoding) {
     case EncodingType::FixedBitWidth:
     case EncodingType::Varint:
     case EncodingType::Constant:
-    case EncodingType::Prefix:
-    case EncodingType::ALP: {
+    case EncodingType::Prefix: {
       // Non nested encodings have zero children
+      break;
+    }
+    case EncodingType::ALP: {
+      // exponent(1) + factor(1) + exceptionCount(4) + encodedValuesSize(4)
+      const char* pos = encoding.data() + kEncodingPrefixSize + 2;
+      encoding::readUint32(pos); // skip exceptionCount
+      const uint32_t encodedValuesSize = encoding::readUint32(pos);
+      children.reserve(1);
+      children.emplace_back(
+          EncodingLayoutCapture::capture({pos, encodedValuesSize}));
       break;
     }
     case EncodingType::Trivial: {

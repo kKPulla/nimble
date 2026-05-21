@@ -126,9 +126,11 @@ auto encodingTypeDispatchNonString(Encoding& encoding, F&& f) {
     case EncodingType::Delta:
       return f(static_cast<DeltaEncoding<T>&>(encoding));
     case EncodingType::ALP:
-      // TODO: Wire up ALPEncoding readWithVisitor dispatch once the actual
-      // ALP algorithm is implemented. ALP only supports float and double.
-      NIMBLE_UNSUPPORTED("ALP encoding is not yet implemented.");
+      if constexpr (isFloatingPointType<T>()) {
+        return f(static_cast<ALPEncoding<T>&>(encoding));
+      } else {
+        NIMBLE_UNREACHABLE(toString(encoding.dataType()));
+      }
     default:
       NIMBLE_UNSUPPORTED("{}", encoding.encodingType());
   }
